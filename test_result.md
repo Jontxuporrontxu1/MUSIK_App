@@ -101,3 +101,50 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Fix the option to upload mp3 files in the Musik App"
+
+backend:
+  - task: "MP3 File Upload API endpoint"
+    implemented: true
+    working: false
+    file: "/app/backend/routes/songs.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "Upload endpoint exists but fails due to missing Filestack API key configuration. Backend requires FILESTACK_API_KEY and FILESTACK_SECURITY_SECRET environment variables."
+
+frontend:
+  - task: "MP3 File Upload UI"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/upload/SongUploadModal.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "Upload modal exists but fails due to missing REACT_APP_FILESTACK_API_KEY environment variable. Frontend filestack service is not configured."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Fix file upload configuration"
+    - "MP3 File Upload API endpoint"
+    - "MP3 File Upload UI"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Identified MP3 upload issue: Both frontend and backend are configured to use Filestack service but missing API keys. Need user decision on file storage solution."
