@@ -1,8 +1,8 @@
 from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from .database import get_database, create_indexes
-from .routes import songs, playlists
+from database import get_database, create_indexes
+from routes import songs, playlists
 import os
 import logging
 from pathlib import Path
