@@ -544,11 +544,11 @@ class BackendTester:
         print(f"Success Rate: {success_rate:.1f}%")
         
         if success_rate >= 80:
-            print("🎉 MP3 upload functionality is working well!")
+            print("🎉 MP3 upload and song deletion functionality is working well!")
         elif success_rate >= 60:
-            print("⚠️  MP3 upload functionality has some issues but core features work")
+            print("⚠️  MP3 upload and song deletion functionality has some issues but core features work")
         else:
-            print("🚨 MP3 upload functionality has significant issues")
+            print("🚨 MP3 upload and song deletion functionality has significant issues")
 
 if __name__ == "__main__":
     tester = BackendTester()
