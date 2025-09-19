@@ -387,7 +387,7 @@ class BackendTester:
     def run_all_tests(self):
         """Run all tests in sequence"""
         print("=" * 60)
-        print("MUSIK APP - MP3 UPLOAD BACKEND API TESTS")
+        print("MUSIK APP - MP3 UPLOAD & SONG DELETION BACKEND API TESTS")
         print("=" * 60)
         print()
         
@@ -409,10 +409,110 @@ class BackendTester:
         
         # Test retrieval endpoints
         self.test_get_songs_endpoint()
-        self.test_database_persistence()
+        
+        print("=" * 40)
+        print("SONG DELETION FUNCTIONALITY TESTS")
+        print("=" * 40)
+        print()
+        
+        # Test song deletion functionality
+        self.run_deletion_tests()
         
         # Summary
         self.print_summary()
+    
+    def run_deletion_tests(self):
+        """Run comprehensive song deletion tests"""
+        
+        # Test 1: Upload a test song for regular deletion
+        print("📤 Uploading test song for regular deletion...")
+        song_id_1 = self.upload_test_song(" - Regular Delete")
+        if not song_id_1:
+            self.log_test("Upload test song for regular delete", False, "Failed to upload test song")
+            return
+        
+        print(f"✅ Test song uploaded with ID: {song_id_1}")
+        
+        # Test 2: Regular delete (should preserve files)
+        if self.test_delete_song_regular(song_id_1):
+            # Verify song is removed from database
+            self.test_verify_song_removed_from_database(song_id_1)
+        
+        # Test 3: Upload another test song for permanent deletion
+        print("\n📤 Uploading test song for permanent deletion...")
+        song_id_2 = self.upload_test_song(" - Permanent Delete")
+        if not song_id_2:
+            self.log_test("Upload test song for permanent delete", False, "Failed to upload test song")
+            return
+        
+        print(f"✅ Test song uploaded with ID: {song_id_2}")
+        
+        # Test 4: Permanent delete with wrong admin key (should fail)
+        self.test_delete_song_permanent_wrong_key(song_id_2)
+        
+        # Test 5: Permanent delete with correct admin key (should work)
+        if self.test_delete_song_permanent_correct_key(song_id_2):
+            # Verify song is removed from database
+            self.test_verify_song_removed_from_database(song_id_2)
+        
+        # Test 6: Delete non-existent song
+        self.test_delete_nonexistent_song()
+        
+        # Test 7: Final verification - check that deleted songs are not in GET /api/songs
+        print("\n🔍 Final verification: Checking GET /api/songs for deleted songs...")
+        self.test_final_songs_list_verification([song_id_1, song_id_2])
+    
+    def test_final_songs_list_verification(self, deleted_song_ids: list):
+        """Final test: Verify deleted songs are not in the songs list"""
+        test_name = "Final verification - deleted songs not in songs list"
+        
+        try:
+            response = requests.get(SONGS_ENDPOINT)
+            
+            if response.status_code == 200:
+                songs = response.json()
+                
+                # Check if any deleted songs are still in the list
+                found_deleted_songs = []
+                for song in songs:
+                    if song.get("id") in deleted_song_ids:
+                        found_deleted_songs.append(song.get("id"))
+                
+                if not found_deleted_songs:
+                    self.log_test(test_name, True, f"All deleted songs correctly removed from songs list. Total songs: {len(songs)}")
+                else:
+                    self.log_test(test_name, False, f"Found {len(found_deleted_songs)} deleted songs still in list: {found_deleted_songs}")
+            else:
+                self.log_test(test_name, False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test(test_name, False, f"Exception: {str(e)}")
+    
+    def test_database_persistence(self):
+        """Test 8: Verify songs are properly saved to database by fetching individual songs"""
+        test_name = "Database persistence verification"
+        
+        if not self.uploaded_song_ids:
+            self.log_test(test_name, False, "No uploaded songs to verify")
+            return
+        
+        try:
+            successful_fetches = 0
+            for song_id in self.uploaded_song_ids:
+                response = requests.get(f"{SONGS_ENDPOINT}/{song_id}")
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    if data.get("id") == song_id:
+                        successful_fetches += 1
+            
+            if successful_fetches == len(self.uploaded_song_ids):
+                self.log_test(test_name, True, f"All {successful_fetches} uploaded songs successfully persisted and retrievable")
+            else:
+                self.log_test(test_name, False, f"Only {successful_fetches}/{len(self.uploaded_song_ids)} songs retrievable from database")
+                
+        except Exception as e:
+            self.log_test(test_name, False, f"Exception: {str(e)}")
     
     def print_summary(self):
         """Print test summary"""
