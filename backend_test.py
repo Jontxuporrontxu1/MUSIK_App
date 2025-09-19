@@ -226,31 +226,142 @@ class BackendTester:
         except Exception as e:
             self.log_test(test_name, False, f"Exception: {str(e)}")
     
-    def test_database_persistence(self):
-        """Test 8: Verify songs are properly saved to database by fetching individual songs"""
-        test_name = "Database persistence verification"
-        
-        if not self.uploaded_song_ids:
-            self.log_test(test_name, False, "No uploaded songs to verify")
-            return
+    def test_delete_song_regular(self, song_id: str):
+        """Test regular delete - should only remove from database, preserve files"""
+        test_name = "Regular delete (preserve files)"
         
         try:
-            successful_fetches = 0
-            for song_id in self.uploaded_song_ids:
-                response = requests.get(f"{SONGS_ENDPOINT}/{song_id}")
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    if data.get("id") == song_id:
-                        successful_fetches += 1
+            delete_url = f"{SONGS_ENDPOINT}/{song_id}"
+            response = requests.delete(delete_url)
             
-            if successful_fetches == len(self.uploaded_song_ids):
-                self.log_test(test_name, True, f"All {successful_fetches} uploaded songs successfully persisted and retrievable")
+            if response.status_code == 200:
+                data = response.json()
+                expected_message = "Song removed from your library successfully"
+                
+                if data.get("message") == expected_message:
+                    self.log_test(test_name, True, f"Song deleted successfully with correct message: {data['message']}")
+                    return True
+                else:
+                    self.log_test(test_name, False, f"Unexpected response message: {data.get('message')}")
+                    return False
             else:
-                self.log_test(test_name, False, f"Only {successful_fetches}/{len(self.uploaded_song_ids)} songs retrievable from database")
+                self.log_test(test_name, False, f"HTTP {response.status_code}: {response.text}")
+                return False
                 
         except Exception as e:
             self.log_test(test_name, False, f"Exception: {str(e)}")
+            return False
+    
+    def test_delete_song_permanent_wrong_key(self, song_id: str):
+        """Test permanent delete with wrong admin key - should fail"""
+        test_name = "Permanent delete with wrong admin key (should fail)"
+        
+        try:
+            delete_url = f"{SONGS_ENDPOINT}/{song_id}/permanent"
+            params = {"admin_key": "wrong-key"}
+            response = requests.delete(delete_url, params=params)
+            
+            if response.status_code == 403:
+                self.log_test(test_name, True, "Correctly rejected wrong admin key")
+                return True
+            else:
+                self.log_test(test_name, False, f"Expected 403 Forbidden, got {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test(test_name, False, f"Exception: {str(e)}")
+            return False
+    
+    def test_delete_song_permanent_correct_key(self, song_id: str):
+        """Test permanent delete with correct admin key - should work"""
+        test_name = "Permanent delete with correct admin key"
+        
+        try:
+            delete_url = f"{SONGS_ENDPOINT}/{song_id}/permanent"
+            params = {"admin_key": ADMIN_DELETE_KEY}
+            response = requests.delete(delete_url, params=params)
+            
+            if response.status_code == 200:
+                data = response.json()
+                expected_message = "Song permanently deleted from both database and Filestack"
+                
+                if data.get("message") == expected_message:
+                    self.log_test(test_name, True, f"Song permanently deleted with correct message: {data['message']}")
+                    return True
+                else:
+                    self.log_test(test_name, False, f"Unexpected response message: {data.get('message')}")
+                    return False
+            else:
+                self.log_test(test_name, False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test(test_name, False, f"Exception: {str(e)}")
+            return False
+    
+    def test_delete_nonexistent_song(self):
+        """Test delete of non-existent song - should return 404"""
+        test_name = "Delete non-existent song (should return 404)"
+        
+        try:
+            fake_song_id = "non-existent-song-id-12345"
+            delete_url = f"{SONGS_ENDPOINT}/{fake_song_id}"
+            response = requests.delete(delete_url)
+            
+            if response.status_code == 404:
+                self.log_test(test_name, True, "Correctly returned 404 for non-existent song")
+                return True
+            else:
+                self.log_test(test_name, False, f"Expected 404 Not Found, got {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test(test_name, False, f"Exception: {str(e)}")
+            return False
+    
+    def test_verify_song_removed_from_database(self, song_id: str):
+        """Verify that a deleted song is no longer in the database"""
+        test_name = f"Verify song {song_id[:8]}... removed from database"
+        
+        try:
+            # Try to get the specific song
+            response = requests.get(f"{SONGS_ENDPOINT}/{song_id}")
+            
+            if response.status_code == 404:
+                self.log_test(test_name, True, "Song correctly removed from database")
+                return True
+            else:
+                self.log_test(test_name, False, f"Song still exists in database. HTTP {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log_test(test_name, False, f"Exception: {str(e)}")
+            return False
+    
+    def upload_test_song(self, title_suffix: str = ""):
+        """Helper method to upload a test song and return its ID"""
+        try:
+            form_data = {
+                "title": f"Test Song for Deletion{title_suffix}",
+                "artist": "Test Artist",
+                "album": "Test Album",
+                "genre": "Rock",
+                "audio_file_handle": f"test-audio-handle-{int(time.time())}{title_suffix}",
+                "cover_file_handle": f"test-cover-handle-{int(time.time())}{title_suffix}"
+            }
+            
+            response = requests.post(UPLOAD_ENDPOINT, data=form_data)
+            
+            if response.status_code == 200:
+                data = response.json()
+                return data.get("id")
+            else:
+                print(f"Failed to upload test song: HTTP {response.status_code}: {response.text}")
+                return None
+                
+        except Exception as e:
+            print(f"Exception uploading test song: {str(e)}")
+            return None
     
     def test_backend_health(self):
         """Test 0: Check if backend is running"""
