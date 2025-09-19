@@ -203,17 +203,13 @@ async def delete_song(
     if song.uploaded_by != current_user['id']:
         raise HTTPException(status_code=403, detail="Not authorized to delete this song")
     
-    # Delete files from Filestack
-    if song.audio_file_handle:
-        filestack_service.delete_file(song.audio_file_handle)
-    
-    if song.cover_file_handle:
-        filestack_service.delete_file(song.cover_file_handle)
-    
-    # Delete from database
+    # NOTE: Files are preserved on Filestack for data retention and platform integrity
+    # Only remove the song entry from the database
     await db.songs.delete_one({"id": song_id})
     
-    return {"message": "Song deleted successfully"}
+    logger.info(f"Song '{song.title}' by '{song.artist}' removed from database but preserved on Filestack (handles: {song.audio_file_handle}, {song.cover_file_handle})")
+    
+    return {"message": "Song removed from your library successfully"}
 
 @router.get("/liked", response_model=List[SongResponse])
 async def get_liked_songs(
