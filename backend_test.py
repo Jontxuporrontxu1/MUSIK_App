@@ -156,10 +156,10 @@ class BackendTester:
             
             response = requests.post(UPLOAD_ENDPOINT, data=form_data)
             
-            if response.status_code == 400:  # Bad request for empty handle
+            if response.status_code == 422:  # FastAPI validation error for empty string
                 self.log_test(test_name, True, "Correctly rejected empty audio_file_handle")
             else:
-                self.log_test(test_name, False, f"Expected 400 bad request, got {response.status_code}: {response.text}")
+                self.log_test(test_name, False, f"Expected 422 validation error, got {response.status_code}: {response.text}")
                 
         except Exception as e:
             self.log_test(test_name, False, f"Exception: {str(e)}")
