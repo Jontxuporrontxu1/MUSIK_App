@@ -21,56 +21,34 @@ async def upload_song(
     artist: str = Form(...),
     album: Optional[str] = Form(None),
     genre: Optional[str] = Form(None),
-    audio_file: UploadFile = File(...),
-    cover_file: Optional[UploadFile] = File(None),
+    audio_file_handle: str = Form(...),
+    cover_file_handle: Optional[str] = Form(None),
     db: AsyncIOMotorDatabase = Depends(get_database),
     current_user: dict = Depends(get_current_user)
 ):
-    """Upload a new song with audio file and optional cover art"""
-    
-    # Validate audio file
-    allowed_audio_types = [
-        'audio/mpeg',      # MP3
-        'audio/mp3',       # MP3 alternative
-        'audio/wav',       # WAV
-        'audio/ogg',       # OGG
-        'audio/m4a',       # M4A
-        'audio/aac',       # AAC
-        'audio/flac',      # FLAC
-        'audio/webm'       # WebM audio
-    ]
-    
-    # Also check file extension as backup
-    allowed_extensions = ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac']
-    file_extension = audio_file.filename.lower().split('.')[-1] if audio_file.filename else ""
-    
-    if not (audio_file.content_type in allowed_audio_types or f".{file_extension}" in allowed_extensions):
-        raise HTTPException(
-            status_code=400, 
-            detail=f"Invalid audio file type. Supported formats: MP3, WAV, OGG, M4A, AAC, FLAC. Got: {audio_file.content_type}"
-        )
+    """Upload a new song using Filestack handles"""
     
     try:
-        # Upload audio file to Filestack
-        audio_content = await audio_file.read()
-        audio_upload_result = filestack_service.upload_file(
-            audio_content, 
-            audio_file.filename, 
-            audio_file.content_type
-        )
+        # Validate that we have a valid audio file handle
+        if not audio_file_handle:
+            raise HTTPException(status_code=400, detail="Audio file handle is required")
         
-        if not audio_upload_result:
-            raise HTTPException(status_code=500, detail="Failed to upload audio file")
+        # Create audio URL from handle
+        audio_url = f"https://cdn.filestackcontent.com/{audio_file_handle}"
         
-        # Upload cover file if provided
-        cover_upload_result = None
-        if cover_file and cover_file.content_type.startswith('image/'):
-            cover_content = await cover_file.read()
-            cover_upload_result = filestack_service.upload_file(
-                cover_content,
-                cover_file.filename,
-                cover_file.content_type
-            )
+        # Create cover URL if handle provided
+        cover_url = None
+        if cover_file_handle:
+            cover_url = f"https://cdn.filestackcontent.com/{cover_file_handle}"
+        
+        # Get file metadata for duration (optional)
+        duration = None
+        try:
+            metadata_response = filestack_service.get_file_info(audio_file_handle)
+            if metadata_response and 'duration' in metadata_response:
+                duration = int(metadata_response['duration'])
+        except Exception as e:
+            logger.warning(f"Could not get file metadata: {str(e)}")
         
         # Create song document
         song = Song(
@@ -78,10 +56,11 @@ async def upload_song(
             artist=artist,
             album=album,
             genre=genre,
-            audio_url=audio_upload_result['url'],
-            audio_file_handle=audio_upload_result['handle'],
-            cover_url=cover_upload_result['url'] if cover_upload_result else None,
-            cover_file_handle=cover_upload_result['handle'] if cover_upload_result else None,
+            duration=duration,
+            audio_url=audio_url,
+            audio_file_handle=audio_file_handle,
+            cover_url=cover_url,
+            cover_file_handle=cover_file_handle,
             uploaded_by=current_user['id']
         )
         
@@ -104,7 +83,7 @@ async def upload_song(
         
     except Exception as e:
         logger.error(f"Error uploading song: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to upload song")
+        raise HTTPException(status_code=500, detail=f"Failed to upload song: {str(e)}")
 
 @router.get("/", response_model=List[SongResponse])
 async def get_songs(
