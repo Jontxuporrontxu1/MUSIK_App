@@ -150,7 +150,6 @@ test_plan:
     - "Fix file upload configuration"
     - "MP3 File Upload API endpoint"
     - "MP3 File Upload UI"
-    - "Song deletion preserves Filestack files"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
