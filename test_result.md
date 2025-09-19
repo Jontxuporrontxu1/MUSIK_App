@@ -151,8 +151,17 @@ test_plan:
     - "MP3 File Upload API endpoint"
     - "MP3 File Upload UI"
   stuck_tasks: []
-  test_all: false
-  test_priority: "high_first"
+  - task: "Song deletion preserves Filestack files"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/songs.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Updated delete endpoint to preserve files on Filestack. Regular delete only removes from database. Added admin-only permanent delete endpoint for content moderation."
 
 agent_communication:
   - agent: "main"
