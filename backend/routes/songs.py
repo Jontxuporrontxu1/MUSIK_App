@@ -29,8 +29,26 @@ async def upload_song(
     """Upload a new song with audio file and optional cover art"""
     
     # Validate audio file
-    if not audio_file.content_type.startswith('audio/'):
-        raise HTTPException(status_code=400, detail="Invalid audio file type")
+    allowed_audio_types = [
+        'audio/mpeg',      # MP3
+        'audio/mp3',       # MP3 alternative
+        'audio/wav',       # WAV
+        'audio/ogg',       # OGG
+        'audio/m4a',       # M4A
+        'audio/aac',       # AAC
+        'audio/flac',      # FLAC
+        'audio/webm'       # WebM audio
+    ]
+    
+    # Also check file extension as backup
+    allowed_extensions = ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac']
+    file_extension = audio_file.filename.lower().split('.')[-1] if audio_file.filename else ""
+    
+    if not (audio_file.content_type in allowed_audio_types or f".{file_extension}" in allowed_extensions):
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid audio file type. Supported formats: MP3, WAV, OGG, M4A, AAC, FLAC. Got: {audio_file.content_type}"
+        )
     
     try:
         # Upload audio file to Filestack
