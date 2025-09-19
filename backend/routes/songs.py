@@ -2,9 +2,9 @@ from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from typing import List, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from ..models.song import Song, SongCreate, SongUpload, SongResponse
-from ..services.filestack_service import filestack_service
-from ..database import get_database
+from models.song import Song, SongCreate, SongUpload, SongResponse
+from services.filestack_service import filestack_service
+from database import get_database
 import logging
 import io
 
