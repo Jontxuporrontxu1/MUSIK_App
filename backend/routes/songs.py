@@ -191,7 +191,7 @@ async def delete_song(
     db: AsyncIOMotorDatabase = Depends(get_database),
     current_user: dict = Depends(get_current_user)
 ):
-    """Delete a song (only by uploader)"""
+    """Remove a song from library (preserves files on Filestack)"""
     
     song_doc = await db.songs.find_one({"id": song_id})
     if not song_doc:
@@ -210,6 +210,38 @@ async def delete_song(
     logger.info(f"Song '{song.title}' by '{song.artist}' removed from database but preserved on Filestack (handles: {song.audio_file_handle}, {song.cover_file_handle})")
     
     return {"message": "Song removed from your library successfully"}
+
+@router.delete("/{song_id}/permanent")
+async def permanently_delete_song(
+    song_id: str,
+    admin_key: str,
+    db: AsyncIOMotorDatabase = Depends(get_database)
+):
+    """ADMIN ONLY: Permanently delete song files from Filestack (requires admin key)"""
+    
+    # Simple admin key check - replace with proper admin authentication in production
+    if admin_key != "admin-delete-key-2024":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    song_doc = await db.songs.find_one({"id": song_id})
+    if not song_doc:
+        raise HTTPException(status_code=404, detail="Song not found")
+    
+    song = Song(**song_doc)
+    
+    # Delete files from Filestack (PERMANENT)
+    if song.audio_file_handle:
+        filestack_service.delete_file(song.audio_file_handle)
+        logger.warning(f"PERMANENT DELETION: Audio file {song.audio_file_handle} deleted from Filestack")
+    
+    if song.cover_file_handle:
+        filestack_service.delete_file(song.cover_file_handle)
+        logger.warning(f"PERMANENT DELETION: Cover file {song.cover_file_handle} deleted from Filestack")
+    
+    # Delete from database
+    await db.songs.delete_one({"id": song_id})
+    
+    return {"message": "Song permanently deleted from both database and Filestack"}
 
 @router.get("/liked", response_model=List[SongResponse])
 async def get_liked_songs(
