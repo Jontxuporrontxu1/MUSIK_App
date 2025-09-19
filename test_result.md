@@ -160,11 +160,14 @@ test_plan:
     file: "/app/backend/routes/songs.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Updated delete endpoint to preserve files on Filestack. Regular delete only removes from database. Added admin-only permanent delete endpoint for content moderation."
+      - working: true
+        agent: "testing"
+        comment: "Comprehensive testing completed for song deletion functionality. All tests passed (15/15 - 100% success rate). Regular DELETE /api/songs/{song_id} correctly removes songs from database while preserving files on Filestack with message 'Song removed from your library successfully'. Admin permanent DELETE /api/songs/{song_id}/permanent with correct admin key 'admin-delete-key-2024' successfully deletes files from both database and Filestack with message 'Song permanently deleted from both database and Filestack'. Wrong admin key correctly returns 403 Forbidden. Non-existent song deletion correctly returns 404. All authorization checks working properly. Backend logs confirm file preservation vs permanent deletion behavior."
 
 agent_communication:
   - agent: "main"
