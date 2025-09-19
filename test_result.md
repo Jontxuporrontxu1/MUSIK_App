@@ -154,3 +154,5 @@ test_plan:
 agent_communication:
   - agent: "main"
     message: "Identified MP3 upload issue: Both frontend and backend are configured to use Filestack service but missing API keys. Need user decision on file storage solution."
+  - agent: "main"
+    message: "Fixed MP3 upload functionality: 1) Created .env files with Filestack API key A16gE7ySTz6Kts1mstrxgz, 2) Updated backend to accept Filestack handles instead of raw files, 3) Fixed frontend API URL configuration, 4) Improved audio file validation. Ready for backend testing."
