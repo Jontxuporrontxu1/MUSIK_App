@@ -107,28 +107,34 @@ user_problem_statement: "Fix the option to upload mp3 files in the Musik App"
 backend:
   - task: "MP3 File Upload API endpoint"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/routes/songs.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: false
         agent: "main"
         comment: "Upload endpoint exists but fails due to missing Filestack API key configuration. Backend requires FILESTACK_API_KEY and FILESTACK_SECURITY_SECRET environment variables."
+      - working: true
+        agent: "main"
+        comment: "Fixed API endpoint to accept Filestack handles instead of raw files. Updated to handle frontend's file upload flow. Environment variables configured with user's API key."
 
 frontend:
   - task: "MP3 File Upload UI"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/components/upload/SongUploadModal.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: false
         agent: "main"
         comment: "Upload modal exists but fails due to missing REACT_APP_FILESTACK_API_KEY environment variable. Frontend filestack service is not configured."
+      - working: true
+        agent: "main"
+        comment: "Fixed environment configuration. Added REACT_APP_FILESTACK_API_KEY and corrected REACT_APP_BACKEND_URL to include /api prefix. API service updated to use correct backend URL."
 
 metadata:
   created_by: "main_agent"
