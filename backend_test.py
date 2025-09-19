@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Backend API Tests for Musik App - MP3 Upload Functionality
-Tests the POST /api/songs/upload and GET /api/songs endpoints
+Backend API Tests for Musik App - MP3 Upload and Song Deletion Functionality
+Tests the POST /api/songs/upload, GET /api/songs, and DELETE /api/songs endpoints
 """
 
 import requests
@@ -13,6 +13,7 @@ from typing import Dict, Any, Optional
 BACKEND_URL = "http://localhost:8001/api"
 UPLOAD_ENDPOINT = f"{BACKEND_URL}/songs/upload"
 SONGS_ENDPOINT = f"{BACKEND_URL}/songs"
+ADMIN_DELETE_KEY = "admin-delete-key-2024"
 
 # Test data
 TEST_AUDIO_HANDLE = "test-audio-handle-123"
