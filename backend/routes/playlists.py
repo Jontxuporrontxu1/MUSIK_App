@@ -1,10 +1,10 @@
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
 from typing import List, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from ..models.playlist import Playlist, PlaylistCreate, PlaylistUpdate, PlaylistResponse, PlaylistWithSongs
-from ..models.song import Song, SongResponse
-from ..services.filestack_service import filestack_service
-from ..database import get_database
+from models.playlist import Playlist, PlaylistCreate, PlaylistUpdate, PlaylistResponse, PlaylistWithSongs
+from models.song import Song, SongResponse
+from services.filestack_service import filestack_service
+from database import get_database
 import logging
 
 logger = logging.getLogger(__name__)
